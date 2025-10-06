@@ -23,26 +23,26 @@ class PropertyServiceServicer(properties_pb2_grpc.PropertyServiceServicer):
             print(f"Error loading addresses.csv.gz: {e}")
             self.grouped_addresses = pd.Series()
 
-    def GetAddresses(self, request, context):
+    def LookupByZip(self, request, context):
         """
         Method to get a list of addresses based on zip code and limit.
         """
-        zip_code = request.zip_code
-        result_limit = request.result_limit
+        zip_code = request.zip
+        result_limit = request.limit
 
         addresses_for_zip = self.grouped_addresses.get(zip_code, [])
         
         # Sort addresses and apply limit
         sorted_addresses = sorted(addresses_for_zip)[:result_limit]
         
-        return properties_pb2.GetAddressesResponse(addresses=sorted_addresses)
+        return properties_pb2.LookupByZipResponse(addrs=sorted_addresses)
 
 def serve():
-    server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
+    server = grpc.server(futures.ThreadPoolExecutor(max_workers=1), options=[("grpc.so_reuseport", 0)])
     properties_pb2_grpc.add_PropertyServiceServicer_to_server(PropertyServiceServicer(), server)
-    server.add_insecure_port('[::]:50051')
+    server.add_insecure_port('0.0.0.0:5000')
     server.start()
-    print("gRPC server started on port 50051.")
+    print("gRPC server started on port 5000.")
     server.wait_for_termination()
 
 if __name__ == '__main__':
