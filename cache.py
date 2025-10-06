@@ -44,21 +44,17 @@ def lookup(zipcode):
     final_server_id = None
     source = None
 
-    # 1. Try to fetch from cache first
-    if zipcode in lru_cache:
-        # Move to end of OrderedDict to mark as recently used
-        cached_addresses = lru_cache.pop(zipcode)
-        lru_cache[zipcode] = cached_addresses
-        
+    request_limit_for_server = max(8, limit) # request at least 8 for caching, but more if limit > 8 
+
+    if limit <= 8 and zipcode in lru_cache:
+        lru_cache.move_to_end(zipcode)
+        cached_addresses = lru_cache[zipcode]
+
         source = "cache"
         # Slice according to the requested limit
         addresses = cached_addresses[:limit]
         return flask.jsonify({"addrs": addresses, "source": source, "error": None})
 
-
-    # 2. If not in cache, proceed with server lookup
-    # Always request 8 addresses from the server for caching purposes
-    request_limit_for_server = 8 
 
     for attempt in range(5): # Up to 5 attempts
         current_server_id = "1" if server_toggle == 0 else "2"
@@ -73,7 +69,7 @@ def lookup(zipcode):
             error = None
 
             # Cache the fetched addresses (up to 8, as requested)
-            lru_cache[zipcode] = addresses_from_server 
+            lru_cache[zipcode] = addresses_from_server[:8] 
 
             # Maintain cache size: remove LRU item if cache exceeds limit
             if len(lru_cache) > CACHE_SIZE:
@@ -82,6 +78,7 @@ def lookup(zipcode):
             source = final_server_id
             # Slice the fetched addresses according to the original requested limit
             addresses = addresses_from_server[:limit] 
+            server_toggle = 1 - server_toggle
 
             break # Success, exit loop
         except grpc.RpcError as e:
