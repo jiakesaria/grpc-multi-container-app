@@ -5,7 +5,7 @@ from concurrent import futures
 import properties_pb2
 import properties_pb2_grpc
 
-class PropertyServiceServicer(properties_pb2_grpc.PropertyServiceServicer):
+class PropertyLookupServicer(properties_pb2_grpc.PropertyLookupServicer):
     """
     Implements the gRPC servicer for the PropertyService.
     Loads address data from addresses.csv.gz and serves address lookups.
@@ -27,19 +27,19 @@ class PropertyServiceServicer(properties_pb2_grpc.PropertyServiceServicer):
         """
         Method to get a list of addresses based on zip code and limit.
         """
-        zip_code = request.zip
-        result_limit = request.limit
+        zip_code = request.zip_code
+        result_limit = request.result_limit
 
         addresses_for_zip = self.grouped_addresses.get(zip_code, [])
         
         # Sort addresses and apply limit
         sorted_addresses = sorted(addresses_for_zip)[:result_limit]
         
-        return properties_pb2.LookupByZipResponse(addrs=sorted_addresses)
+        return properties_pb2.LookupByZipResponse(addresses=sorted_addresses)
 
 def serve():
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1), options=[("grpc.so_reuseport", 0)])
-    properties_pb2_grpc.add_PropertyServiceServicer_to_server(PropertyServiceServicer(), server)
+    properties_pb2_grpc.add_PropertyLookupServicer_to_server(PropertyLookupServicer(), server)
     server.add_insecure_port('0.0.0.0:5000')
     server.start()
     print("gRPC server started on port 5000.")

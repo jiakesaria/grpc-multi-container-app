@@ -64,3 +64,60 @@
 
 # 2025-10-06 06:17:07.541064
 +/ex
+
+# 2025-10-06 06:29:50.779915
++/code
++Create Dockerfile.dataset that installs Python and required packages including grpcio, 
++grpcio-tools, and pandas. Copy properties.proto and compile it during the build. 
++Copy dataset.py and addresses.csv.gz.Set dataset.py as the entrypoint.
+
+# 2025-10-06 06:29:55.223344
++y
+
+# 2025-10-06 06:35:22.330570
++/exit
+
+# 2025-10-06 06:52:35.177980
++/code
++Create test_dataset.py that imports the gRPC modules, connects to localhost:5000, 
++and calls LookupByZip with zip 53703 and limit 5. Print the returned addresses.
+
+# 2025-10-06 06:52:48.214248
++y
+
+# 2025-10-06 06:52:55.275067
++/run python3 test_dataset.py
+
+# 2025-10-06 06:52:55.275110
++/run python3 test_dataset.py
+
+# 2025-10-06 06:53:15.497491
++n
+
+# 2025-10-06 06:53:20.707889
++/exit
+
+# 2025-10-06 08:16:25.712401
++/code
++Update cache.py to make gRPC calls to dataset servers. Get the PROJECT env variable 
++and connect to PROJECT-dataset-1:5000 and PROJECT-dataset-2:5000. Alternate between 
++them for each request starting with server 1. Return real addresses from the gRPC call 
++and set source to "1" or "2" to show which server was used.
+
+# 2025-10-06 08:16:28.302185
++y
+
+# 2025-10-06 08:17:31.363413
++/ex
+
+# 2025-10-06 08:21:36.334679
++/code
++Create Dockerfile.cache similar to Dockerfile.dataset but for the cache service. 
++Install Flask, grpcio, grpcio-tools, and pandas. Copy and compile properties.proto. 
++Copy cache.py and set it as the entrypoint on port 8080.
+
+# 2025-10-06 08:21:38.655957
++y
+
+# 2025-10-06 08:22:53.321014
++/ex

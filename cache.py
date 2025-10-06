@@ -36,7 +36,7 @@ def lookup(zipcode):
     stub = stubs[current_server_id]
 
     try:
-        request = properties_pb2.ZipLookupRequest(zipcode=zipcode, limit=limit)
+        request = properties_pb2.LookupByZipRequest(zip_code=zipcode, result_limit=limit)
         response = stub.LookupByZip(request)
         addresses = list(response.addresses)
         error = None

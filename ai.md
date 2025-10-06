@@ -34,7 +34,7 @@ I selected the approach 2 because it is more efficient. It handles gzip compress
 ### Q2. When you asked Aider to generate a test program to make sure your part 1 is correct, what exactly was the test program evaluating?
 
 ```
-Answer here
+The test Program (test_dataset.py) connects to gRPC server on localhost:5000 and calls the LookupByZip method with zipcode 53703 requesting 5 addresses. It prints the returned addresses to verify the server correctly retrieves and returns sorted address data.
 ```
 
 ### Q3. What suggestions did Aider have for improving the efficiency of your code, and did you agree with them?
