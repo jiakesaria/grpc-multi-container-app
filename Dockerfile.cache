@@ -1,0 +1,19 @@
+FROM python:3.9-slim
+
+WORKDIR /app
+
+# necessary packages
+RUN pip install --no-cache-dir grpcio grpcio-tools pandas Flask
+
+# Copy and compile the proto definition
+COPY properties.proto .
+RUN python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. properties.proto
+
+# Copy
+COPY cache.py .
+
+# Expose the port the app runs on
+EXPOSE 8080
+
+# Set the entrypoint for the service
+ENTRYPOINT ["python", "cache.py"]
