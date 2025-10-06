@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package properties;
+
+// Request message for GetAddresses method
+message GetAddressesRequest {
+  int32 zip_code = 1;
+  int32 result_limit = 2;
+}
+
+// Response message for GetAddresses method
+message GetAddressesResponse {
+  repeated string addresses = 1;
+}
+
+// Service definition for properties
+service PropertyService {
+  // Method to get a list of addresses based on zip code and limit
+  rpc GetAddresses (GetAddressesRequest) returns (GetAddressesResponse);
+}
