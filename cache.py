@@ -1,9 +1,9 @@
 import os
 import time
-import os
 import grpc
 import flask
 from flask import Flask
+from collections import OrderedDict
 
 import properties_pb2
 import properties_pb2_grpc
@@ -28,15 +28,37 @@ stubs = {
 
 server_toggle = 0 # 0 for server 1, 1 for server 2
 
+# LRU cache configuration
+CACHE_SIZE = 3
+# cache stores {zipcode: list_of_8_addresses}. Ordered for LRU eviction.
+lru_cache = OrderedDict()
+
 @app.route("/lookup/<zipcode>")
 def lookup(zipcode):
-    global server_toggle
+    global server_toggle, lru_cache
     zipcode = int(zipcode)
     limit = flask.request.args.get("limit", default=4, type=int)
 
     addresses = []
     error = None
     final_server_id = None
+    source = None
+
+    # 1. Try to fetch from cache first
+    if zipcode in lru_cache:
+        # Move to end of OrderedDict to mark as recently used
+        cached_addresses = lru_cache.pop(zipcode)
+        lru_cache[zipcode] = cached_addresses
+        
+        source = "cache"
+        # Slice according to the requested limit
+        addresses = cached_addresses[:limit]
+        return flask.jsonify({"addrs": addresses, "source": source, "error": None})
+
+
+    # 2. If not in cache, proceed with server lookup
+    # Always request 8 addresses from the server for caching purposes
+    request_limit_for_server = 8 
 
     for attempt in range(5): # Up to 5 attempts
         current_server_id = "1" if server_toggle == 0 else "2"
@@ -44,10 +66,23 @@ def lookup(zipcode):
         final_server_id = current_server_id # Keep track of the last server tried
 
         try:
-            request = properties_pb2.LookupByZipRequest(zip_code=zipcode, result_limit=limit)
+            request = properties_pb2.LookupByZipRequest(zip_code=zipcode, result_limit=request_limit_for_server)
             response = stub.LookupByZip(request)
-            addresses = list(response.addresses)
+            
+            addresses_from_server = list(response.addresses)
             error = None
+
+            # Cache the fetched addresses (up to 8, as requested)
+            lru_cache[zipcode] = addresses_from_server 
+
+            # Maintain cache size: remove LRU item if cache exceeds limit
+            if len(lru_cache) > CACHE_SIZE:
+                lru_cache.popitem(last=False)
+
+            source = final_server_id
+            # Slice the fetched addresses according to the original requested limit
+            addresses = addresses_from_server[:limit] 
+
             break # Success, exit loop
         except grpc.RpcError as e:
             error = str(e) # Store error
@@ -55,8 +90,15 @@ def lookup(zipcode):
             server_toggle = 1 - server_toggle
             if attempt < 4: # If not the last attempt, wait
                 time.sleep(0.1) # 100 milliseconds
+    
+    # Handle cases where all attempts failed
+    if error and not addresses:
+        # If no addresses were found and an error occurred after all attempts
+        # source will be the last attempted server.
+        return flask.jsonify({"addrs": [], "source": final_server_id, "error": error})
 
-    return flask.jsonify({"addrs": addresses, "source": final_server_id, "error": error})
+    # Return addresses (possibly sliced), the source (cache or server ID), and any error
+    return flask.jsonify({"addrs": addresses, "source": source, "error": error})
 
 def main():
     app.run("0.0.0.0", port=8080, debug=False, threaded=False)
