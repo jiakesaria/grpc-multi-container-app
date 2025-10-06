@@ -1,0 +1,17 @@
+FROM python:3.9-slim
+
+WORKDIR /app
+
+# necessary packages
+RUN pip install --no-cache-dir grpcio grpcio-tools pandas
+
+# Copy and compile the proto definition
+COPY properties.proto .
+RUN python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. properties.proto
+
+# Copy 
+COPY dataset.py .
+COPY addresses.csv.gz .
+
+# Set the entrypoint for the service
+ENTRYPOINT ["python", "dataset.py"]
