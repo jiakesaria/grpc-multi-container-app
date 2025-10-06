@@ -1,4 +1,6 @@
 import os
+import time
+import os
 import grpc
 import flask
 from flask import Flask
@@ -32,21 +34,29 @@ def lookup(zipcode):
     zipcode = int(zipcode)
     limit = flask.request.args.get("limit", default=4, type=int)
 
-    current_server_id = "1" if server_toggle == 0 else "2"
-    stub = stubs[current_server_id]
+    addresses = []
+    error = None
+    final_server_id = None
 
-    try:
-        request = properties_pb2.LookupByZipRequest(zip_code=zipcode, result_limit=limit)
-        response = stub.LookupByZip(request)
-        addresses = list(response.addresses)
-        error = None
-    except grpc.RpcError as e:
-        addresses = []
-        error = str(e)
+    for attempt in range(5): # Up to 5 attempts
+        current_server_id = "1" if server_toggle == 0 else "2"
+        stub = stubs[current_server_id]
+        final_server_id = current_server_id # Keep track of the last server tried
 
-    server_toggle = 1 - server_toggle # Toggle for next request
+        try:
+            request = properties_pb2.LookupByZipRequest(zip_code=zipcode, result_limit=limit)
+            response = stub.LookupByZip(request)
+            addresses = list(response.addresses)
+            error = None
+            break # Success, exit loop
+        except grpc.RpcError as e:
+            error = str(e) # Store error
+            # Toggle server for next attempt
+            server_toggle = 1 - server_toggle
+            if attempt < 4: # If not the last attempt, wait
+                time.sleep(0.1) # 100 milliseconds
 
-    return flask.jsonify({"addrs": addresses, "source": current_server_id, "error": error})
+    return flask.jsonify({"addrs": addresses, "source": final_server_id, "error": error})
 
 def main():
     app.run("0.0.0.0", port=8080, debug=False, threaded=False)
