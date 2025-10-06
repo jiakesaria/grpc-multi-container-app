@@ -40,8 +40,16 @@ The test Program (test_dataset.py) connects to gRPC server on localhost:5000 and
 ### Q3. What suggestions did Aider have for improving the efficiency of your code, and did you agree with them?
 
 ```
-Answer here
+Following are the  improvements suggested by Aider for efficiency and cleanliness:                                                              
+
+ 1 Use OrderedDict.move_to_end() for LRU cache updates: This is a more direct and slightly cleaner way to mark an item as recently used in an     
+   OrderedDict.                                                                                                                                   
+ 2 Define constants for "magic numbers": Using named constants for values like CACHE_SIZE, request_limit_for_server, and the number of attempts   
+   improves readability and maintainability.
+
+I agree that the two features do improve efficiency.
 ```
+
 
 Agreeing doesn't mean you actually have to do them for this project (you just think they would be good ideas if this were a real project.
 

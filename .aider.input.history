@@ -121,3 +121,51 @@
 
 # 2025-10-06 08:22:53.321014
 +/ex
+
+# 2025-10-06 12:58:51.098750
++/add cache.py
+
+# 2025-10-06 12:59:12.092452
++/code
++Update the lookup function to handle grpc.RpcError exceptions. When a server fails, 
++sleep 100 milliseconds then try the other server. Keep alternating up to 5 total attempts. 
++If all attempts fail, put the error message in the error field of the response.
+
+# 2025-10-06 12:59:40.417088
++/ex
+
+# 2025-10-06 13:14:08.015605
++/code
++Add an LRU cache to cache.py with size 3. Each entry stores a zipcode and 8 addresses. 
++Always fetch 8 addresses from the server even if limit is less than 8. If limit is less 
++than 8 and we have a cache entry, slice it. If limit is greater than 8, still cache the 
++first 8 addresses. Set source to "cache" when using cached data instead of "1" or "2".
+
+# 2025-10-06 13:14:10.103725
++Y
+
+# 2025-10-06 13:22:15.371072
++/ex
+
+# 2025-10-06 13:39:15.004884
++/add cache.py
++/ask
++How can I make this cache.py code more efficient or cleaner? Any improvements you suggest?
+
+# 2025-10-06 13:39:45.421006
++y
+
+# 2025-10-06 13:40:02.766964
++n
+
+# 2025-10-06 13:40:18.249434
++/help
+
+# 2025-10-06 13:40:39.372221
++/add cache.py
+
+# 2025-10-06 13:40:52.436557
++/ask How can I make this cache.py code more efficient or cleaner? Any improvements you suggest?
+
+# 2025-10-06 13:43:51.950887
++/ex
